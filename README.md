@@ -55,3 +55,7 @@ powershell -ExecutionPolicy Bypass -File build.ps1
 Usa el `csc.exe` de .NET Framework incluido en Windows (`/platform:x86`). Genera `dist\NutzRemoteControl.exe`.
 
 Estructura: `src\Program.cs` (inicio, config, red), `src\MainForm.cs` (ventana + bandeja), `src\Server.cs` (HTTP + API), `src\Actions.cs` (audio, brillo, energía, entrada), `src\QrCode.cs` (generador QR), `web\index.html` (interfaz del celular, embebida en el exe).
+
+## Licencia
+
+[MIT](LICENSE) © 2026 Ch3m0z. El generador QR está basado en el algoritmo de Project Nayuki (MIT).
