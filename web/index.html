@@ -1,0 +1,386 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<meta name="theme-color" content="#0f1115">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<link rel="manifest" href="/manifest.json">
+<link rel="icon" href="/icon.png">
+<link rel="apple-touch-icon" href="/icon.png">
+<title>Nutz Remote Control</title>
+<style>
+  :root{--bg:#0f1115;--card:#1a1d24;--card2:#232731;--fg:#ebedf2;--muted:#969caa;--accent:#ff8c32;--danger:#e5484d;--ok:#3fb950}
+  *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+  html,body{margin:0;background:var(--bg);color:var(--fg);font:15px/1.35 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;
+    -webkit-user-select:none;user-select:none;overscroll-behavior:none}
+  header{display:flex;align-items:center;gap:10px;padding:calc(12px + env(safe-area-inset-top)) 16px 8px}
+  header img{width:34px;height:34px;border-radius:9px}
+  header h1{font-size:17px;margin:0;font-weight:600}
+  header small{display:block;color:var(--muted);font-size:12px}
+  #dot{margin-left:auto;width:10px;height:10px;border-radius:50%;background:var(--muted)}
+  #dot.on{background:var(--ok);box-shadow:0 0 8px var(--ok)}#dot.off{background:var(--danger)}
+  main{padding:4px 14px calc(84px + env(safe-area-inset-bottom))}
+  .tab{display:none}.tab.active{display:block}
+  .card{background:var(--card);border-radius:18px;padding:14px;margin:10px 0}
+  .card h2{font-size:12px;letter-spacing:.08em;text-transform:uppercase;color:var(--muted);margin:0 0 10px;font-weight:600;display:flex;justify-content:space-between}
+  .row{display:flex;gap:10px}.row>*{flex:1}
+  button{appearance:none;border:0;border-radius:14px;background:var(--card2);color:var(--fg);font:inherit;font-weight:500;
+    min-height:56px;padding:8px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;cursor:pointer;transition:transform .08s,background .15s}
+  button:active{transform:scale(.95);background:#2e3340}
+  button svg{width:26px;height:26px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+  button span{font-size:12px;color:var(--muted)}
+  button.big{min-height:72px}button.big svg{width:34px;height:34px}
+  button.accent{background:var(--accent);color:#1a1008}button.accent span{color:#3d230b}
+  button.danger svg{color:var(--danger)}
+  button.on{outline:2px solid var(--accent)}
+  input[type=range]{width:100%;height:36px;-webkit-appearance:none;appearance:none;background:transparent;margin:6px 0 10px}
+  input[type=range]::-webkit-slider-runnable-track{height:8px;border-radius:4px;background:linear-gradient(90deg,var(--accent) var(--p,50%),var(--card2) var(--p,50%))}
+  input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;width:26px;height:26px;border-radius:50%;background:#fff;margin-top:-9px;box-shadow:0 2px 6px #0008}
+  input[type=range]::-moz-range-track{height:8px;border-radius:4px;background:var(--card2)}
+  input[type=range]::-moz-range-progress{height:8px;border-radius:4px;background:var(--accent)}
+  input[type=range]::-moz-range-thumb{width:26px;height:26px;border-radius:50%;background:#fff;border:0}
+  nav{position:fixed;left:0;right:0;bottom:0;display:flex;background:#14171dee;backdrop-filter:blur(10px);border-top:1px solid #262a33;padding-bottom:env(safe-area-inset-bottom)}
+  nav button{flex:1;background:none;border-radius:0;min-height:62px;color:var(--muted)}
+  nav button.active{color:var(--accent)}nav button.active span{color:var(--accent)}
+  #pad{height:52vh;min-height:260px;background:var(--card2);border-radius:18px;touch-action:none;position:relative;display:flex;align-items:center;justify-content:center;color:#ffffff30;font-size:13px;text-align:center;padding:20px}
+  #scroll{position:absolute;right:0;top:0;bottom:0;width:44px;border-left:1px dashed #ffffff20;touch-action:none}
+  .sens{display:flex;align-items:center;gap:10px;color:var(--muted);font-size:13px}
+  textarea{width:100%;min-height:64px;background:var(--card2);color:var(--fg);border:1px solid #2e3340;border-radius:12px;padding:10px;font:inherit;resize:vertical;-webkit-user-select:text;user-select:text}
+  .grid3{display:grid;grid-template-columns:repeat(3,1fr);gap:10px}
+  .grid4{display:grid;grid-template-columns:repeat(4,1fr);gap:8px}
+  .grid4 button{min-height:48px;font-size:13px}
+  select{background:var(--card2);color:var(--fg);border:0;border-radius:12px;padding:12px;font:inherit;flex:1}
+  .note{color:var(--muted);font-size:12.5px;line-height:1.5}
+  .note code{background:var(--card2);padding:2px 6px;border-radius:6px;color:var(--fg);-webkit-user-select:all;user-select:all}
+  #toast{position:fixed;left:50%;bottom:calc(90px + env(safe-area-inset-bottom));transform:translateX(-50%) translateY(20px);opacity:0;background:#2e3340;padding:10px 16px;border-radius:12px;transition:.25s;pointer-events:none;max-width:90vw;text-align:center;z-index:9}
+  #toast.show{opacity:1;transform:translateX(-50%)}
+  #overlay{position:fixed;inset:0;background:#000b;display:none;align-items:center;justify-content:center;z-index:10;padding:24px}
+  #overlay.show{display:flex}
+  #overlay .card{max-width:360px;width:100%;text-align:center}
+  #overlay p{margin:6px 0 16px}
+  #nokey{display:none;text-align:center;padding:40px 20px}#nokey h2{margin-top:30px}
+  body.locked main,body.locked nav{display:none}body.locked #nokey{display:block}
+</style>
+</head>
+<body>
+<header>
+  <img src="/icon.png" alt="">
+  <div><h1>Nutz Remote Control</h1><small id="pcname">Conectando…</small></div>
+  <div id="dot"></div>
+</header>
+
+<div id="nokey">
+  <img src="/icon.png" width="96" height="96" style="border-radius:22px" alt="">
+  <h2>Enlaza tu celular</h2>
+  <p class="note">Abre <b>Nutz Remote Control</b> en tu PC y escanea el código QR con la cámara del celular.</p>
+</div>
+
+<main>
+  <!-- ============ CONTROL ============ -->
+  <section class="tab active" id="t-control">
+    <div class="card">
+      <h2><span>Volumen</span><span id="volv">–</span></h2>
+      <input type="range" id="vol" min="0" max="100" value="50">
+      <div class="row">
+        <button data-a="vol_down"><svg viewBox="0 0 24 24"><path d="M11 5 6 9H2v6h4l5 4z"/><path d="M15.5 12h5"/></svg><span>Bajar</span></button>
+        <button data-a="vol_mute" id="mute"><svg viewBox="0 0 24 24"><path d="M11 5 6 9H2v6h4l5 4z"/><path d="m22 9-6 6M16 9l6 6"/></svg><span>Silenciar</span></button>
+        <button data-a="vol_up"><svg viewBox="0 0 24 24"><path d="M11 5 6 9H2v6h4l5 4z"/><path d="M15.5 12h5M18 9.5v5"/></svg><span>Subir</span></button>
+      </div>
+    </div>
+
+    <div class="card">
+      <h2><span>Multimedia</span></h2>
+      <div class="row">
+        <button class="big" data-a="media_prev"><svg viewBox="0 0 24 24"><path d="M19 20 9 12l10-8z"/><path d="M5 19V5"/></svg></button>
+        <button class="big accent" data-a="media_play"><svg viewBox="0 0 24 24"><path d="M6 4l9 8-9 8z"/><path d="M18 5v14"/></svg></button>
+        <button class="big" data-a="media_next"><svg viewBox="0 0 24 24"><path d="m5 4 10 8-10 8z"/><path d="M19 5v14"/></svg></button>
+      </div>
+      <div class="row" style="margin-top:10px">
+        <button data-a="media_stop"><svg viewBox="0 0 24 24"><rect x="6" y="6" width="12" height="12" rx="1"/></svg><span>Detener</span></button>
+        <button data-a="key" data-v="f11"><svg viewBox="0 0 24 24"><path d="M8 3H5a2 2 0 0 0-2 2v3m18 0V5a2 2 0 0 0-2-2h-3m0 18h3a2 2 0 0 0 2-2v-3M3 16v3a2 2 0 0 0 2 2h3"/></svg><span>Pant. completa</span></button>
+        <button data-a="key" data-v="space"><svg viewBox="0 0 24 24"><path d="M4 10v4h16v-4"/></svg><span>Espacio</span></button>
+      </div>
+      <div class="row" style="margin-top:10px">
+        <button data-a="key" data-v="left"><svg viewBox="0 0 24 24"><path d="m11 17-5-5 5-5M18 17l-5-5 5-5"/></svg><span>Retroceder</span></button>
+        <button data-a="key" data-v="right"><svg viewBox="0 0 24 24"><path d="m13 17 5-5-5-5M6 17l5-5-5-5"/></svg><span>Adelantar</span></button>
+      </div>
+    </div>
+
+    <div class="card">
+      <h2><span>Brillo de pantalla</span><span id="brv">–</span></h2>
+      <input type="range" id="br" min="0" max="100" value="50">
+      <div class="row">
+        <button data-a="bright_down"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="4"/><path d="M12 3v1M12 20v1M3 12h1M20 12h1"/></svg><span>Bajar</span></button>
+        <button data-a="bright_up"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/></svg><span>Subir</span></button>
+      </div>
+      <div class="row" style="margin-top:10px">
+        <button data-a="screen_off"><svg viewBox="0 0 24 24"><rect x="2" y="3" width="20" height="14" rx="2"/><path d="M8 21h8M12 17v4M3 3l18 14"/></svg><span>Apagar pantalla</span></button>
+        <button data-a="screen_on"><svg viewBox="0 0 24 24"><rect x="2" y="3" width="20" height="14" rx="2"/><path d="M8 21h8M12 17v4"/></svg><span>Encender pantalla</span></button>
+      </div>
+    </div>
+  </section>
+
+  <!-- ============ TOUCHPAD / TECLADO ============ -->
+  <section class="tab" id="t-pad">
+    <div class="card">
+      <div id="pad">Desliza para mover el puntero<br>Toque = clic · 2 dedos = clic derecho<br>Doble toque y arrastra = arrastrar<br>Borde derecho = desplazar
+        <div id="scroll"></div></div>
+      <div class="row" style="margin-top:10px">
+        <button data-a="click" data-v="left"><span>Clic izq.</span></button>
+        <button data-a="click" data-v="middle"><span>Clic medio</span></button>
+        <button data-a="click" data-v="right"><span>Clic der.</span></button>
+      </div>
+      <div class="sens" style="margin-top:10px">Sensibilidad <input type="range" id="sens" min="5" max="40" value="18" style="margin:0"></div>
+    </div>
+
+    <div class="card">
+      <h2><span>Escribir en la PC</span></h2>
+      <textarea id="txt" placeholder="Escribe aquí y pulsa Enviar…"></textarea>
+      <div class="row" style="margin-top:10px">
+        <button id="sendtxt" class="accent" style="min-height:46px">Enviar texto</button>
+        <button data-a="key" data-v="enter" style="min-height:46px">Enter ⏎</button>
+        <button data-a="key" data-v="back" style="min-height:46px">⌫</button>
+      </div>
+    </div>
+
+    <div class="card">
+      <h2><span>Teclas y atajos</span></h2>
+      <div class="grid3">
+        <button data-a="key" data-v="esc"><span>Esc</span></button>
+        <button data-a="key" data-v="up"><svg viewBox="0 0 24 24"><path d="m6 15 6-6 6 6"/></svg></button>
+        <button data-a="key" data-v="tab"><span>Tab</span></button>
+        <button data-a="key" data-v="left"><svg viewBox="0 0 24 24"><path d="m15 18-6-6 6-6"/></svg></button>
+        <button data-a="key" data-v="enter" class="accent"><span>OK</span></button>
+        <button data-a="key" data-v="right"><svg viewBox="0 0 24 24"><path d="m9 18 6-6-6-6"/></svg></button>
+        <button data-a="key" data-v="pgup"><span>Re Pág</span></button>
+        <button data-a="key" data-v="down"><svg viewBox="0 0 24 24"><path d="m6 9 6 6 6-6"/></svg></button>
+        <button data-a="key" data-v="pgdn"><span>Av Pág</span></button>
+      </div>
+      <div class="grid4" style="margin-top:10px">
+        <button data-a="key" data-v="win">⊞ Inicio</button>
+        <button data-a="key" data-v="alttab">Alt+Tab</button>
+        <button data-a="key" data-v="desktop">Escritorio</button>
+        <button data-a="key" data-v="altf4" class="danger">Alt+F4</button>
+        <button data-a="key" data-v="f5">F5</button>
+        <button data-a="key" data-v="ctrlt">Nueva pest.</button>
+        <button data-a="key" data-v="ctrlw">Cerrar pest.</button>
+        <button data-a="key" data-v="taskmgr">Tareas</button>
+        <button data-a="key" data-v="zoomout">Zoom −</button>
+        <button data-a="key" data-v="zoomin">Zoom +</button>
+        <button data-a="key" data-v="home">Inicio ⇤</button>
+        <button data-a="key" data-v="end">Fin ⇥</button>
+      </div>
+    </div>
+  </section>
+
+  <!-- ============ ENERGÍA ============ -->
+  <section class="tab" id="t-power">
+    <div class="card">
+      <h2><span>Energía</span></h2>
+      <div class="grid3">
+        <button data-a="lock"><svg viewBox="0 0 24 24"><rect x="4" y="11" width="16" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/></svg><span>Bloquear</span></button>
+        <button data-a="sleep" data-confirm="¿Suspender la PC?"><svg viewBox="0 0 24 24"><path d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8z"/></svg><span>Suspender</span></button>
+        <button data-a="hibernate" data-confirm="¿Hibernar la PC?"><svg viewBox="0 0 24 24"><path d="M12 2v20M4.9 6l14.2 12M4.9 18 19.1 6"/></svg><span>Hibernar</span></button>
+        <button data-a="logoff" data-confirm="¿Cerrar la sesión de Windows? Se cerrarán los programas abiertos."><svg viewBox="0 0 24 24"><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4M16 17l5-5-5-5M21 12H9"/></svg><span>Cerrar sesión</span></button>
+        <button data-a="restart" class="danger" data-confirm="¿Reiniciar la PC ahora?"><svg viewBox="0 0 24 24"><path d="M3 12a9 9 0 1 0 3-6.7L3 8"/><path d="M3 3v5h5"/></svg><span>Reiniciar</span></button>
+        <button data-a="shutdown" class="danger" data-confirm="¿Apagar la PC ahora?"><svg viewBox="0 0 24 24"><path d="M12 2v10"/><path d="M18.4 6.6a9 9 0 1 1-12.8 0"/></svg><span>Apagar</span></button>
+      </div>
+    </div>
+
+    <div class="card">
+      <h2><span>Temporizadores</span></h2>
+      <div class="row">
+        <select id="mins">
+          <option value="5">5 minutos</option><option value="15">15 minutos</option><option value="30" selected>30 minutos</option>
+          <option value="60">1 hora</option><option value="90">1 h 30 min</option><option value="120">2 horas</option>
+          <option value="180">3 horas</option><option value="480">8 horas</option>
+        </select>
+      </div>
+      <div class="row" style="margin-top:10px">
+        <button id="tshut"><svg viewBox="0 0 24 24"><circle cx="12" cy="13" r="8"/><path d="M12 9v4l2 2M9 2h6"/></svg><span>Apagar en…</span></button>
+        <button id="twake"><svg viewBox="0 0 24 24"><path d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8z"/><path d="M17 3h4l-4 5h4"/></svg><span>Suspender y despertar en…</span></button>
+      </div>
+      <div class="row" style="margin-top:10px">
+        <button data-a="shutdown_cancel"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="m15 9-6 6M9 9l6 6"/></svg><span>Cancelar apagado programado</span></button>
+      </div>
+    </div>
+
+    <div class="card">
+      <h2><span>Reactivar Windows</span></h2>
+      <p class="note">Mientras la PC está suspendida o apagada este control no puede responder.
+        Para encenderla a distancia usa <b>Wake‑on‑LAN</b> con una app como <i>“Wake On Lan”</i> (Android / iOS) y esta dirección MAC:</p>
+      <p class="note" style="text-align:center"><code id="mac">—</code></p>
+      <p class="note">También puedes usar <b>“Suspender y despertar en…”</b>: la PC se reactiva sola al terminar el tiempo.</p>
+      <div class="row"><button data-a="screen_on"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M2 12h2M20 12h2"/></svg><span>Despertar pantalla</span></button></div>
+    </div>
+  </section>
+</main>
+
+<nav>
+  <button class="active" data-tab="t-control"><svg viewBox="0 0 24 24"><path d="M9 18V5l12-2v13"/><circle cx="6" cy="18" r="3"/><circle cx="18" cy="16" r="3"/></svg><span>Control</span></button>
+  <button data-tab="t-pad"><svg viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="16" rx="3"/><path d="M3 15h18M12 15v5"/></svg><span>Mouse y teclado</span></button>
+  <button data-tab="t-power"><svg viewBox="0 0 24 24"><path d="M12 2v10"/><path d="M18.4 6.6a9 9 0 1 1-12.8 0"/></svg><span>Energía</span></button>
+</nav>
+
+<div id="toast"></div>
+<div id="overlay"><div class="card"><p id="ovtext"></p><div class="row"><button id="ovno">Cancelar</button><button id="ovyes" class="accent">Sí</button></div></div></div>
+
+<script>
+(function(){
+  "use strict";
+  // ---------- Clave de enlace (llega en el QR como ?k=...) ----------
+  var params = new URLSearchParams(location.search);
+  var key = params.get("k");
+  if (key) { try { localStorage.setItem("nutz_key", key); } catch(e){} history.replaceState(null, "", "/"); }
+  else { try { key = localStorage.getItem("nutz_key"); } catch(e){} }
+  if (!key) document.body.classList.add("locked");
+
+  var $ = function(s){ return document.querySelector(s); };
+  var dot = $("#dot");
+
+  function toast(msg){ var t=$("#toast"); t.textContent=msg; t.classList.add("show"); clearTimeout(toast.h); toast.h=setTimeout(function(){t.classList.remove("show")},2200); }
+  function buzz(){ if (navigator.vibrate) navigator.vibrate(12); }
+
+  function api(path, data, body){
+    var q = new URLSearchParams(data || {});
+    return fetch("/api/" + path + "?" + q.toString(), {
+      method: body != null ? "POST" : "GET",
+      headers: {"X-Key": key, "Content-Type": "text/plain;charset=UTF-8"},
+      body: body != null ? body : undefined,
+      cache: "no-store"
+    }).then(function(r){
+      if (r.status === 401) { try{localStorage.removeItem("nutz_key")}catch(e){} document.body.classList.add("locked"); throw new Error("Clave inválida: escanea el QR otra vez"); }
+      return r.json();
+    }).then(function(j){ dot.className="on"; if (!j.ok) throw new Error(j.error||"Error"); return j; });
+  }
+
+  function cmd(a, v, extra){
+    var d = {a:a}; if (v != null) d.v = v; if (extra) for (var k in extra) d[k]=extra[k];
+    return api("cmd", d).catch(function(e){ fail(e); });
+  }
+  function fail(e){ if (e && e.message && e.message.indexOf("Failed")<0 && e.message.indexOf("NetworkError")<0 && e.message.indexOf("Load failed")<0) toast(e.message); else { dot.className="off"; toast("Sin conexión con la PC"); } }
+
+  // ---------- Confirmación ----------
+  function confirmBox(text){
+    return new Promise(function(res){
+      $("#ovtext").textContent = text; $("#overlay").classList.add("show");
+      $("#ovyes").onclick=function(){ $("#overlay").classList.remove("show"); res(true); };
+      $("#ovno").onclick=function(){ $("#overlay").classList.remove("show"); res(false); };
+    });
+  }
+
+  // ---------- Botones genéricos ----------
+  var after = { vol_up:1, vol_down:1, vol_mute:1, bright_up:1, bright_down:1 };
+  document.querySelectorAll("main button[data-a]").forEach(function(b){
+    b.addEventListener("click", function(){
+      buzz();
+      var a=b.dataset.a, v=b.dataset.v, c=b.dataset.confirm;
+      var go = function(){ cmd(a, v).then(function(){ if (after[a]) setTimeout(status, 250); if (c) toast("Hecho"); }); };
+      if (c) confirmBox(c).then(function(ok){ if (ok) go(); }); else go();
+    });
+  });
+
+  // ---------- Pestañas ----------
+  document.querySelectorAll("nav button").forEach(function(b){
+    b.addEventListener("click", function(){
+      document.querySelectorAll("nav button").forEach(function(x){x.classList.remove("active")});
+      document.querySelectorAll(".tab").forEach(function(x){x.classList.remove("active")});
+      b.classList.add("active"); $("#"+b.dataset.tab).classList.add("active");
+      try{localStorage.setItem("nutz_tab", b.dataset.tab)}catch(e){}
+    });
+  });
+  try{ var lt=localStorage.getItem("nutz_tab"); if(lt) document.querySelector('nav button[data-tab="'+lt+'"]').click(); }catch(e){}
+
+  // ---------- Sliders (volumen / brillo) ----------
+  function bindSlider(el, label, action){
+    var timer=null, dragging=false;
+    function paint(){ el.style.setProperty("--p", el.value+"%"); label.textContent = el.value+"%"; }
+    el.addEventListener("input", function(){ dragging=true; paint(); clearTimeout(timer); timer=setTimeout(function(){ cmd(action, el.value); }, 120); });
+    el.addEventListener("change", function(){ clearTimeout(timer); cmd(action, el.value).then(function(){ dragging=false; }); });
+    return { set:function(v){ if (dragging) return; if (v<0){ label.textContent="N/D"; return;} el.value=v; paint(); }, paint:paint };
+  }
+  var vol = bindSlider($("#vol"), $("#volv"), "vol_set");
+  var br = bindSlider($("#br"), $("#brv"), "bright_set");
+
+  function status(){
+    if (!key) return;
+    api("status").then(function(s){
+      $("#pcname").textContent = s.name;
+      vol.set(s.volume); br.set(s.brightness);
+      $("#mute").classList.toggle("on", s.muted);
+      if (s.muted) $("#volv").textContent = "Silenciado";
+      $("#mac").textContent = s.mac || "—";
+      document.title = "Nutz Remote · " + s.name;
+    }).catch(function(e){ dot.className="off"; $("#pcname").textContent="Sin conexión"; if (e.message.indexOf("Clave")===0) toast(e.message); });
+  }
+  status(); setInterval(function(){ if (!document.hidden) status(); }, 4000);
+  document.addEventListener("visibilitychange", function(){ if (!document.hidden) status(); });
+
+  // ---------- Temporizadores ----------
+  $("#tshut").onclick=function(){ var m=$("#mins").value; confirmBox("¿Apagar la PC en "+$("#mins").selectedOptions[0].text+"?").then(function(ok){ if(ok) cmd("shutdown_timer", m).then(function(){toast("Apagado programado")}); }); };
+  $("#twake").onclick=function(){ var m=$("#mins").value; confirmBox("¿Suspender ahora y despertar en "+$("#mins").selectedOptions[0].text+"?").then(function(ok){ if(ok) cmd("sleep_wake", m).then(function(){toast("Suspendiendo…")}); }); };
+
+  // ---------- Texto ----------
+  $("#sendtxt").onclick=function(){ var t=$("#txt").value; if(!t) return; buzz(); api("cmd",{a:"text"}, t).then(function(){ $("#txt").value=""; toast("Texto enviado"); }).catch(fail); };
+
+  // ---------- Touchpad ----------
+  var pad=$("#pad"), scrollEl=$("#scroll"), sens=$("#sens");
+  try{ var sv=localStorage.getItem("nutz_sens"); if(sv) sens.value=sv; }catch(e){}
+  sens.addEventListener("change", function(){ try{localStorage.setItem("nutz_sens", sens.value)}catch(e){} });
+
+  var acc={x:0,y:0,s:0}, busy=false, last=null, start=null, moved=false, maxTouches=0, dragMode=false, lastTap=0, lastTapTime=0;
+  function flush(){
+    if (busy) return;
+    var dx=Math.round(acc.x), dy=Math.round(acc.y), ds=Math.round(acc.s);
+    if (!dx && !dy && !ds) return;
+    busy=true;
+    var p;
+    if (ds){ acc.s-=ds; p=api("cmd",{a:"scroll",v:ds}); }
+    else { acc.x-=dx; acc.y-=dy; p=api("cmd",{a:"move",v:dx,y:dy}); }
+    p.catch(function(){}).then(function(){ busy=false; flush(); });
+  }
+  function accel(d){ var f=sens.value/10; var a=Math.abs(d); return d*f*(a>8?1.8:a>4?1.3:1); }
+
+  pad.addEventListener("touchstart", function(e){
+    e.preventDefault();
+    var t=e.touches[0]; last={x:t.clientX,y:t.clientY}; maxTouches=Math.max(maxTouches,e.touches.length);
+    if (e.touches.length===1){ start={x:t.clientX,y:t.clientY,t:Date.now()}; moved=false; maxTouches=1;
+      if (Date.now()-lastTapTime<300){ dragMode=true; cmd("mouse_down"); } }
+  }, {passive:false});
+  pad.addEventListener("touchmove", function(e){
+    e.preventDefault();
+    var t=e.touches[0]; if(!last) return;
+    var dx=t.clientX-last.x, dy=t.clientY-last.y; last={x:t.clientX,y:t.clientY};
+    if (start && Math.abs(t.clientX-start.x)+Math.abs(t.clientY-start.y)>8) moved=true;
+    if (e.touches.length>=2){ acc.s+=dy*4; } else { acc.x+=accel(dx); acc.y+=accel(dy); }
+    flush();
+  }, {passive:false});
+  pad.addEventListener("touchend", function(e){
+    e.preventDefault();
+    if (e.touches.length>0){ last={x:e.touches[0].clientX,y:e.touches[0].clientY}; return; }
+    if (dragMode){ dragMode=false; cmd("mouse_up"); lastTapTime=0; return; }
+    if (!moved && start && Date.now()-start.t<300){
+      buzz();
+      if (maxTouches>=2) cmd("click","right"); else { cmd("click","left"); lastTapTime=Date.now(); }
+    }
+    last=null; start=null; maxTouches=0;
+  }, {passive:false});
+
+  // Zona de desplazamiento (borde derecho)
+  var sLast=null;
+  scrollEl.addEventListener("touchstart", function(e){ e.preventDefault(); e.stopPropagation(); sLast=e.touches[0].clientY; }, {passive:false});
+  scrollEl.addEventListener("touchmove", function(e){ e.preventDefault(); e.stopPropagation(); var y=e.touches[0].clientY; acc.s+=(y-sLast)*5; sLast=y; flush(); }, {passive:false});
+  scrollEl.addEventListener("touchend", function(e){ e.preventDefault(); e.stopPropagation(); }, {passive:false});
+
+  // Soporte con mouse (para probar desde un navegador de escritorio)
+  var mdown=false;
+  pad.addEventListener("mousedown", function(e){ mdown=true; last={x:e.clientX,y:e.clientY}; moved=false; });
+  window.addEventListener("mousemove", function(e){ if(!mdown) return; acc.x+=e.clientX-last.x; acc.y+=e.clientY-last.y; last={x:e.clientX,y:e.clientY}; moved=true; flush(); });
+  window.addEventListener("mouseup", function(){ if(mdown && !moved) cmd("click","left"); mdown=false; });
+})();
+</script>
+</body>
+</html>
